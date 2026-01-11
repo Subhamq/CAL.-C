@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Multi-Calc</title>
+    <style>
+        :root {
+            --bg: #000; --card: #121212; --accent: #00d2ff; --text: #fff;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Navigation Bar */
+        .nav {
+            display: flex; justify-content: space-around; background: var(--card);
+            padding: 15px 0; border-bottom: 1px solid #333;
+        }
+        .nav-item { color: #888; cursor: pointer; font-size: 0.9rem; font-weight: 500; transition: 0.3s; }
+        .nav-item.active { color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 5px; }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; }
+        .tab-content { display: none; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+
+        /* Common Styles for SIP/Stock */
+        .input-group { margin-bottom: 20px; }
+        label { display: block; color: #888; margin-bottom: 8px; font-size: 0.8rem; }
+        input {
+            width: 100%; padding: 12px; background: #222; border: 1px solid #333;
+            border-radius: 10px; color: white; font-size: 1rem; outline: none;
+        }
+        .result-box {
+            background: #1a1a1a; padding: 20px; border-radius: 15px; margin-top: 20px;
+            border-left: 4px solid var(--accent);
+        }
+
+        /* Basic Calc Specific Styles */
+        .calc-display { text-align: right; margin-bottom: 20px; min-height: 120px; display: flex; flex-direction: column; justify-content: flex-end; }
+        #output { font-size: 3rem; }
+        .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .btn { height: 65px; border-radius: 15px; border: none; background: #222; color: #fff; font-size: 1.2rem; cursor: pointer; }
+        .btn-op { color: var(--accent); }
+        .btn-eq { background: var(--accent); color: #000; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="nav">
+        <div class="nav-item active" onclick="showTab('basic', this)">BASIC</div>
+        <div class="nav-item" onclick="showTab('sip', this)">SIP</div>
+        <div class="nav-item" onclick="showTab('stock', this)">STOCK</div>
+    </div>
+
+    <div class="content">
+        <div id="basic" class="tab-content active">
+            <div class="calc-display">
+                <div id="history" style="color:#666; font-size:1rem"></div>
+                <div id="output">0</div>
+            </div>
+            <div class="keypad">
+                <button class="btn" style="color:#ff3b30" onclick="clearAll()">AC</button>
+                <button class="btn" onclick="deleteLast()">DEL</button>
+                <button class="btn btn-op" onclick="insert('%')">%</button>
+                <button class="btn btn-op" onclick="insert('/')">÷</button>
+                <button class="btn" onclick="insert('7')">7</button>
+                <button class="btn" onclick="insert('8')">8</button>
+                <button class="btn" onclick="insert('9')">9</button>
+                <button class="btn btn-op" onclick="insert('*')">×</button>
+                <button class="btn" onclick="insert('4')">4</button>
+                <button class="btn" onclick="insert('5')">5</button>
+                <button class="btn" onclick="insert('6')">6</button>
+                <button class="btn btn-op" onclick="insert('-')">-</button>
+                <button class="btn" onclick="insert('1')">1</button>
+                <button class="btn" onclick="insert('2')">2</button>
+                <button class="btn" onclick="insert('3')">3</button>
+                <button class="btn btn-op" onclick="insert('+')">+</button>
+                <button class="btn" onclick="insert('0')">0</button>
+                <button class="btn" onclick="insert('.')">.</button>
+                <button class="btn btn-eq" onclick="calculate()" style="grid-column: span 2;">=</button>
+            </div>
+        </div>
+
+        <div id="sip" class="tab-content">
+            <h2 style="margin-bottom:20px">SIP Calculator</h2>
+            <div class="input-group">
+                <label>Monthly Investment (₹)</label>
+                <input type="number" id="sipAmount" value="5000" oninput="calcSIP()">
+            </div>
+            <div class="input-group">
+                <label>Expected Return Rate (% p.a)</label>
+                <input type="number" id="sipRate" value="12" oninput="calcSIP()">
+            </div>
+            <div class="input-group">
+                <label>Time Period (Years)</label>
+                <input type="number" id="sipYears" value="10" oninput="calcSIP()">
+            </div>
+            <div class="result-box">
+                <p style="color:#888">Total Wealth:</p>
+                <h2 id="sipResult" style="color:var(--accent)">₹ 11,61,695</h2>
+            </div>
+        </div>
+
+        <div id="stock" class="tab-content">
+            <h2 style="margin-bottom:20px">Stock Profit/Loss</h2>
+            <div class="input-group">
+                <label>Buy Price (₹)</label>
+                <input type="number" id="buyPrice" placeholder="0" oninput="calcStock()">
+            </div>
+            <div class="input-group">
+                <label>Sell Price (₹)</label>
+                <input type="number" id="sellPrice" placeholder="0" oninput="calcStock()">
+            </div>
+            <div class="input-group">
+                <label>Quantity</label>
+                <input type="number" id="qty" value="1" oninput="calcStock()">
+            </div>
+            <div id="stockBox" class="result-box" style="border-left-color: #ff3b30;">
+                <p id="stockStatus" style="color:#888">Profit/Loss:</p>
+                <h2 id="stockResult">₹ 0</h2>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab Switching
+        function showTab(tabId, el) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            el.classList.add('active');
+        }
+
+        // Basic Calc Logic
+        let output = document.getElementById('output');
+        function insert(v) { if(output.innerText==="0") output.innerText=v; else output.innerText+=v; }
+        function clearAll() { output.innerText="0"; document.getElementById('history').innerText=""; }
+        function deleteLast() { output.innerText = output.innerText.slice(0,-1) || "0"; }
+        function calculate() {
+            try {
+                let res = eval(output.innerText.replace('×','*').replace('÷','/'));
+                document.getElementById('history').innerText = output.innerText;
+                output.innerText = res;
+            } catch { output.innerText = "Error"; }
+        }
+
+        // SIP Logic: Formula M = P × ({[1 + i]^n – 1} / i) × (1 + i)
+        function calcSIP() {
+            let P = parseFloat(document.getElementById('sipAmount').value);
+            let r = parseFloat(document.getElementById('sipRate').value) / 100 / 12;
+            let n = parseFloat(document.getElementById('sipYears').value) * 12;
+            let total = P * (((Math.pow(1 + r, n)) - 1) / r) * (1 + r);
+            document.getElementById('sipResult').innerText = "₹ " + Math.round(total).toLocaleString('en-IN');
+        }
+
+        // Stock Logic
+        function calcStock() {
+            let buy = parseFloat(document.getElementById('buyPrice').value) || 0;
+            let sell = parseFloat(document.getElementById('sellPrice').value) || 0;
+            let q = parseFloat(document.getElementById('qty').value) || 0;
+            let res = (sell - buy) * q;
+            let box = document.getElementById('stockBox');
+            box.style.borderLeftColor = res >= 0 ? "#4cd964" : "#ff3b30";
+            document.getElementById('stockResult').innerText = "₹ " + Math.round(res).toLocaleString('en-IN');
+            document.getElementById('stockStatus').innerText = res >= 0 ? "Profit:" : "Loss:";
+        }
+    </script>
+</body>
+</html>
